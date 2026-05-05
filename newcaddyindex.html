@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Caddy">
+<title>Caddy</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green:#1D9E75;--green-dark:#0F6E56;--green-light:#E1F5EE;
+  --fairway:#2d5a27;--cream:#f8f5ef;--ink:#1a1a18;
+  --muted:#6b6b68;--border:rgba(0,0,0,0.1);--card:#ffffff;
+  --surface:#f2efe9;--danger:#c0392b;--r:14px;--r-sm:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--ink);min-height:100vh;overflow-x:hidden;}
+#splash{position:fixed;inset:0;background:var(--fairway);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1000;transition:opacity 0.5s;}
+#splash h1{font-family:'DM Serif Display',serif;font-size:52px;color:#fff;}
+#splash p{color:rgba(255,255,255,0.5);font-size:14px;margin-top:6px;}
+.flag-anim{font-size:48px;margin-bottom:20px;animation:wave 2s ease-in-out infinite;}
+@keyframes wave{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+#app{max-width:430px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+.header{background:var(--fairway);padding:16px 20px 20px;color:white;}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.logo{font-family:'DM Serif Display',serif;font-size:28px;color:white;}
+.round-badge{background:rgba(255,255,255,0.15);border-radius:20px;padding:4px 14px;font-size:12px;color:rgba(255,255,255,0.8);cursor:pointer;border:1px solid rgba(255,255,255,0.2);}
+.round-badge.active{background:var(--green);border-color:var(--green);color:white;}
+.dist-hero{text-align:center;padding:4px 0;}
+.dist-number{font-family:'DM Serif Display',serif;font-size:76px;color:white;line-height:1;}
+.dist-unit{font-size:13px;color:rgba(255,255,255,0.5);letter-spacing:2px;text-transform:uppercase;}
+.club-pill{display:inline-flex;align-items:center;gap:6px;background:var(--green);border-radius:20px;padding:6px 16px;margin-top:10px;font-size:14px;font-weight:500;color:white;}
+.tab-bar{display:flex;background:white;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10;}
+.tab{flex:1;padding:13px 0;text-align:center;font-size:11px;font-weight:500;color:var(--muted);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;transition:all 0.2s;letter-spacing:0.5px;text-transform:uppercase;font-family:'DM Sans',sans-serif;}
+.tab.active{color:var(--green);border-bottom-color:var(--green);}
+.content{flex:1;padding:14px;}
+.section{display:none;}.section.active{display:block;}
+.card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:16px 18px;margin-bottom:12px;}
+.card-title{font-size:11px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 20px;border-radius:var(--r-sm);border:1px solid var(--border);background:white;color:var(--ink);font-size:14px;font-weight:500;cursor:pointer;transition:all 0.15s;font-family:'DM Sans',sans-serif;width:100%;margin-bottom:8px;}
+.btn:active{transform:scale(0.97);}
+.btn-primary{background:var(--green);border-color:var(--green);color:white;}
+.btn-primary:hover{background:var(--green-dark);}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.btn-row .btn{margin-bottom:0;}
+label{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:6px;letter-spacing:0.5px;text-transform:uppercase;}
+input,select{width:100%;padding:11px 14px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:15px;font-family:'DM Sans',sans-serif;margin-bottom:14px;appearance:none;}
+input:focus,select:focus{outline:2px solid var(--green);border-color:transparent;}
+.gps-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:var(--r-sm);background:var(--surface);margin-bottom:12px;font-size:13px;}
+.dot{width:8px;height:8px;border-radius:50%;background:#ccc;flex-shrink:0;}
+.dot.green{background:var(--green);animation:pulse 2s infinite;}
+.dot.amber{background:#e67e22;}
+.dot.red{background:var(--danger);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.mode-row{display:flex;background:var(--surface);border-radius:var(--r-sm);padding:3px;margin-bottom:14px;}
+.mode-opt{flex:1;padding:7px 2px;text-align:center;font-size:11px;font-weight:500;color:var(--muted);cursor:pointer;border-radius:6px;border:none;background:none;font-family:'DM Sans',sans-serif;transition:all 0.15s;}
+.mode-opt.active{background:white;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,0.1);}
+
+/* SCOPE */
+#scopeWrap{position:relative;width:100%;background:#000;border-radius:var(--r);overflow:hidden;margin-bottom:10px;aspect-ratio:3/4;}
+#videoEl{width:100%;height:100%;object-fit:cover;display:none;}
+.cam-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:rgba(255,255,255,0.4);font-size:13px;text-align:center;padding:24px;}
+#scopeOL{position:absolute;inset:0;display:none;pointer-events:none;}
+.s-hline{position:absolute;left:0;right:0;height:1px;background:rgba(255,255,255,0.12);top:50%;}
+.s-vline{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,0.12);left:50%;}
+.corner{position:absolute;width:22px;height:22px;}
+.corner.tl{top:12px;left:12px;border-top:2px solid rgba(255,255,255,0.3);border-left:2px solid rgba(255,255,255,0.3);}
+.corner.tr{top:12px;right:12px;border-top:2px solid rgba(255,255,255,0.3);border-right:2px solid rgba(255,255,255,0.3);}
+.corner.bl{bottom:12px;left:12px;border-bottom:2px solid rgba(255,255,255,0.3);border-left:2px solid rgba(255,255,255,0.3);}
+.corner.br{bottom:12px;right:12px;border-bottom:2px solid rgba(255,255,255,0.3);border-right:2px solid rgba(255,255,255,0.3);}
+
+/* BRACKET */
+.bracket-line{position:absolute;left:50%;transform:translateX(-50%);width:90px;height:3px;background:var(--green);border-radius:2px;}
+.b-tick{position:absolute;width:2px;height:10px;background:var(--green);top:-4px;}
+.b-tick.left{left:0;}
+.b-tick.right{right:0;}
+.b-label{position:absolute;left:50%;transform:translateX(-50%);font-size:9px;color:var(--green);font-family:'DM Sans',sans-serif;letter-spacing:1px;white-space:nowrap;font-weight:500;}
+#bTop .b-label{top:-18px;}
+#bBot .b-label{bottom:-18px;}
+
+#liveYds{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.65);border-radius:20px;padding:4px 14px;font-size:13px;font-weight:500;color:white;display:none;white-space:nowrap;}
+#scopeHint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:10px;color:rgba(255,255,255,0.4);white-space:nowrap;display:none;letter-spacing:0.5px;}
+
+.slider-row{display:none;align-items:center;gap:10px;margin-bottom:10px;}
+.slider-row label{margin:0;font-size:12px;white-space:nowrap;}
+.slider-row input{margin-bottom:0;flex:1;}
+.slider-val{font-size:13px;font-weight:500;min-width:38px;text-align:right;color:var(--ink);}
+
+/* MAP */
+#mapContainer{width:100%;height:300px;border-radius:var(--r);background:#c8d5b9;overflow:hidden;position:relative;margin-bottom:12px;border:1px solid var(--border);}
+#map{width:100%;height:100%;}
+.map-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#d4e6c3;}
+.map-ph p{font-size:13px;color:var(--muted);text-align:center;max-width:200px;}
+.map-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.map-btn{padding:10px;border-radius:var(--r-sm);border:1px solid var(--border);background:white;font-size:12px;font-weight:500;cursor:pointer;text-align:center;font-family:'DM Sans',sans-serif;}
+.map-btn.primary{background:var(--green);color:white;border-color:var(--green);}
+
+.result-card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:16px 18px;margin-bottom:12px;display:none;}
+.rec-club{font-family:'DM Serif Display',serif;font-size:36px;color:var(--green);}
+.rec-meta{font-size:13px;color:var(--muted);margin-top:2px;}
+
+.club-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+.club-tile{background:var(--surface);border-radius:var(--r-sm);padding:12px 14px;border:1px solid transparent;}
+.club-tile.has-data{background:var(--green-light);}
+.tile-name{font-size:12px;font-weight:500;color:var(--muted);margin-bottom:2px;}
+.tile-dist{font-family:'DM Serif Display',serif;font-size:26px;color:var(--green-dark);}
+.tile-shots{font-size:11px;color:var(--muted);margin-top:2px;}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.stat{background:var(--surface);border-radius:var(--r-sm);padding:12px;text-align:center;}
+.stat-val{font-family:'DM Serif Display',serif;font-size:24px;}
+.stat-label{font-size:11px;color:var(--muted);margin-top:2px;}
+.shot-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);}
+.shot-row:last-child{border-bottom:none;}
+.shot-yds{font-family:'DM Serif Display',serif;font-size:22px;color:var(--green);}
+.empty{text-align:center;padding:28px;color:var(--muted);font-size:14px;}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:white;padding:10px 20px;border-radius:20px;font-size:13px;opacity:0;transition:all 0.3s;z-index:999;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="flag-anim">⛳</div>
+  <h1>Caddy</h1>
+  <p>Your smart golf companion</p>
+</div>
+
+<div id="app">
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">Caddy</div>
+      <div class="round-badge" id="roundBadge" onclick="toggleRound()">Start Round</div>
+    </div>
+    <div class="dist-hero">
+      <div class="dist-number" id="heroNum">—</div>
+      <div class="dist-unit">yards to pin</div>
+      <div id="heroPill" style="min-height:34px;display:flex;align-items:center;justify-content:center;">
+        <span style="font-size:12px;color:rgba(255,255,255,0.35);">measure a distance to get club recommendation</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab active" data-tab="range">Rangefinder</button>
+    <button class="tab" data-tab="track">Track Shot</button>
+    <button class="tab" data-tab="bag">My Bag</button>
+  </div>
+
+  <div class="content">
+
+    <div class="section active" id="tab-range">
+      <div class="gps-bar">
+        <div class="dot" id="gpsDot"></div>
+        <span id="gpsText" style="color:var(--muted)">Starting GPS...</span>
+      </div>
+      <div class="mode-row">
+        <button class="mode-opt active" data-mode="camera">Scope</button>
+        <button class="mode-opt" data-mode="gps">GPS Mark</button>
+        <button class="mode-opt" data-mode="map">Map Pin</button>
+        <button class="mode-opt" data-mode="manual">Manual</button>
+      </div>
+
+      <!-- SCOPE -->
+      <div id="ui-camera">
+        <div id="scopeWrap">
+          <video id="videoEl" autoplay playsinline muted></video>
+          <div class="cam-ph" id="camPh">
+            <div style="font-size:40px;">🔭</div>
+            <div>Open scope · zoom in on the flag pole<br>Adjust bracket to match top &amp; bottom<br>Tap Measure</div>
+          </div>
+          <div id="scopeOL">
+            <div class="s-hline"></div>
+            <div class="s-vline"></div>
+            <div class="corner tl"></div><div class="corner tr"></div>
+            <div class="corner bl"></div><div class="corner br"></div>
+            <div class="bracket-line" id="bTop" style="top:30%;">
+              <div class="b-tick left"></div><div class="b-tick right"></div>
+              <div class="b-label">FLAG TOP</div>
+            </div>
+            <div class="bracket-line" id="bBot" style="top:70%;">
+              <div class="b-tick left"></div><div class="b-tick right"></div>
+              <div class="b-label" style="bottom:-18px;top:auto;">FLAG BASE</div>
+            </div>
+          </div>
+          <div id="liveYds">— yds</div>
+          <div id="scopeHint">ZOOM IN · ALIGN BRACKET · TAP MEASURE</div>
+        </div>
+
+        <div class="slider-row" id="zoomRow">
+          <label>Zoom</label>
+          <input type="range" id="zoomSl" min="1" max="5" step="0.1" value="1">
+          <span class="slider-val" id="zoomVal">1.0x</span>
+        </div>
+        <div class="slider-row" id="bracketRow">
+          <label>Bracket</label>
+          <input type="range" id="bracketSl" min="20" max="80" step="1" value="40">
+          <span class="slider-val" id="bracketVal">40%</span>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" id="camBtn" onclick="toggleCamera()">Open Scope</button>
+          <button class="btn btn-primary" id="measureBtn" onclick="doMeasure()" disabled>Measure</button>
+        </div>
+        <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:2px;">Zoom until flag fills bracket top to bottom → tap Measure</p>
+      </div>
+
+      <!-- GPS -->
+      <div id="ui-gps" style="display:none;">
+        <div class="card">
+          <div class="card-title">GPS shot tracker</div>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Stand where you hit from, mark it. Walk to your ball, mark it. Calculates exact distance.</p>
+          <button class="btn btn-primary" onclick="markFrom()" id="markFromBtn">1. Mark Hit Position</button>
+          <div id="fromSt" style="font-size:12px;color:var(--muted);margin-bottom:10px;min-height:16px;"></div>
+          <button class="btn" onclick="markTo()" id="markToBtn" disabled>2. Mark Ball Position</button>
+          <div id="toSt" style="font-size:12px;color:var(--muted);margin-top:6px;min-height:16px;"></div>
+        </div>
+      </div>
+
+      <!-- MAP -->
+      <div id="ui-map" style="display:none;">
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div id="mapContainer">
+            <div class="map-ph" id="mapPh">
+              <div style="font-size:32px;">🗺️</div>
+              <p>Load satellite view then tap the flag position to measure distance</p>
+            </div>
+            <div id="map"></div>
+          </div>
+        </div>
+        <div class="map-controls">
+          <button class="map-btn primary" onclick="loadMap()">Load Satellite Map</button>
+          <button class="map-btn" onclick="centerOnMe()">Center on Me</button>
+        </div>
+        <p style="font-size:12px;color:var(--muted);text-align:center;">Tap the flag on map — distance calculates instantly</p>
+      </div>
+
+      <!-- MANUAL -->
+      <div id="ui-manual" style="display:none;">
+        <div class="card">
+          <div class="card-title">Enter distance manually</div>
+          <label>Yards to pin</label>
+          <input type="number" id="manualIn" placeholder="e.g. 135" min="1" max="500" oninput="manualMeasure()" style="margin-bottom:0;">
+        </div>
+      </div>
+
+      <div class="result-card" id="resultCard">
+        <div class="card-title">Club recommendation</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+          <div>
+            <div class="rec-club" id="recClub">—</div>
+            <div class="rec-meta" id="recMeta"></div>
+          </div>
+          <button class="btn btn-primary" style="width:auto;margin:0;" onclick="prefillTrack()">Log Shot →</button>
+        </div>
+        <div id="altClubs" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);"></div>
+      </div>
+    </div>
+
+    <div class="section" id="tab-track">
+      <div class="card">
+        <div class="card-title">Log a shot</div>
+        <label>Club used</label>
+        <select id="trackClubSel"></select>
+        <label>Distance (yards)</label>
+        <input type="number" id="trackDistIn" placeholder="e.g. 125" min="1" max="450">
+        <label>Strike quality</label>
+        <select id="trackQual">
+          <option value="flush">Flush / pure</option>
+          <option value="solid">Solid</option>
+          <option value="ok">OK</option>
+          <option value="mishit">Mishit</option>
+        </select>
+        <button class="btn btn-primary" onclick="saveShot()" style="margin-bottom:0;">Save Shot</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Recent shots</div>
+        <div id="shotList"><div class="empty">No shots yet</div></div>
+      </div>
+    </div>
+
+    <div class="section" id="tab-bag">
+      <div class="stat-row" id="bagStats"></div>
+      <div class="card">
+        <div class="card-title">Club averages</div>
+        <div class="club-grid" id="clubGrid"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Set a known distance</div>
+        <label>Club</label>
+        <select id="manualClubSel"></select>
+        <label>Your carry distance (yards)</label>
+        <input type="number" id="manualClubDist" placeholder="e.g. 125">
+        <button class="btn btn-primary" onclick="saveManualDist()" style="margin-bottom:0;">Save</button>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:14px;font-weight:500;">Reset all data</span>
+          <button class="btn" style="width:auto;margin:0;padding:8px 14px;font-size:12px;background:var(--danger);border-color:var(--danger);color:white;" onclick="resetAll()">Clear</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const CLUBS=['Driver','3 Wood','5 Wood','Hybrid','3 Iron','4 Iron','5 Iron','6 Iron','7 Iron','8 Iron','9 Iron','PW','GW','SW','LW'];
+let S={shots:[],manual:{},roundActive:false,lastDist:null,posFrom:null,cameraOn:false,stream:null,videoTrack:null,maxZoom:null,mapLoaded:false,myLat:null,myLng:null,map:null,myMarker:null,pinMarker:null,zoomLevel:1,bracketPct:0.40};
+
+function load(){try{S.shots=JSON.parse(localStorage.getItem('c_shots')||'[]');}catch(e){}try{S.manual=JSON.parse(localStorage.getItem('c_manual')||'{}');}catch(e){}}
+function persist(){localStorage.setItem('c_shots',JSON.stringify(S.shots));localStorage.setItem('c_manual',JSON.stringify(S.manual));}
+
+setTimeout(()=>{
+  document.getElementById('splash').style.opacity='0';
+  setTimeout(()=>document.getElementById('splash').style.display='none',500);
+  load();populateSelects();renderBag();renderShots();startGPS();
+},1600);
+
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600);}
+
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click',function(){
+    const name=this.dataset.tab;
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.getElementById('tab-'+name).classList.add('active');
+    this.classList.add('active');
+    if(name==='bag')renderBag();
+    if(name==='track')renderShots();
+  });
+});
+
+document.querySelectorAll('.mode-opt').forEach(btn=>{
+  btn.addEventListener('click',function(){
+    const mode=this.dataset.mode;
+    document.querySelectorAll('.mode-opt').forEach(b=>b.classList.remove('active'));
+    this.classList.add('active');
+    ['camera','gps','map','manual'].forEach(m=>document.getElementById('ui-'+m).style.display=m===mode?'':'none');
+    if(mode!=='camera'&&S.cameraOn)stopCamera();
+  });
+});
+
+function startGPS(){
+  if(!navigator.geolocation){setGPS('red','GPS not available');return;}
+  setGPS('amber','Getting GPS...');
+  navigator.geolocation.watchPosition(pos=>{
+    S.myLat=pos.coords.latitude;S.myLng=pos.coords.longitude;
+    setGPS('green','GPS active · ±'+Math.round(pos.coords.accuracy)+'m');
+    if(S.myMarker&&S.map)S.myMarker.setLatLng([S.myLat,S.myLng]);
+  },()=>setGPS('red','Location blocked — check Settings'),{enableHighAccuracy:true,maximumAge:5000});
+}
+function setGPS(c,t){document.getElementById('gpsDot').className='dot '+c;document.getElementById('gpsText').textContent=t;}
+
+function toggleRound(){
+  S.roundActive=!S.roundActive;
+  const b=document.getElementById('roundBadge');
+  b.textContent=S.roundActive?'Round Active':'Start Round';
+  b.className='round-badge'+(S.roundActive?' active':'');
+  toast(S.roundActive?'Round started!':'Round ended.');
+}
+
+// ── SCOPE ──
+async function toggleCamera(){
+  if(S.cameraOn){stopCamera();return;}
+  try{
+    S.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1440}}});
+    S.cameraOn=true;
+    const vid=document.getElementById('videoEl');
+    vid.srcObject=S.stream;vid.style.display='block';
+    document.getElementById('camPh').style.display='none';
+    document.getElementById('scopeOL').style.display='block';
+    document.getElementById('liveYds').style.display='block';
+    document.getElementById('scopeHint').style.display='block';
+    document.getElementById('zoomRow').style.display='flex';
+    document.getElementById('bracketRow').style.display='flex';
+    document.getElementById('camBtn').textContent='Close Scope';
+    document.getElementById('measureBtn').disabled=false;
+    // Try native zoom
+    S.videoTrack=S.stream.getVideoTracks()[0];
+    const caps=S.videoTrack.getCapabilities?S.videoTrack.getCapabilities():{};
+    S.maxZoom=(caps.zoom&&caps.zoom.max)?caps.zoom.max:null;
+    updateBrackets();updateLive();
+  }catch(e){toast('Camera blocked — allow access in Settings');}
+}
+function stopCamera(){
+  if(S.stream)S.stream.getTracks().forEach(t=>t.stop());
+  S.cameraOn=false;S.stream=null;S.videoTrack=null;
+  document.getElementById('videoEl').style.display='none';
+  document.getElementById('camPh').style.display='';
+  document.getElementById('scopeOL').style.display='none';
+  document.getElementById('liveYds').style.display='none';
+  document.getElementById('scopeHint').style.display='none';
+  document.getElementById('zoomRow').style.display='none';
+  document.getElementById('bracketRow').style.display='none';
+  document.getElementById('camBtn').textContent='Open Scope';
+  document.getElementById('measureBtn').disabled=true;
+}
+
+document.getElementById('zoomSl').addEventListener('input',async function(){
+  S.zoomLevel=parseFloat(this.value);
+  document.getElementById('zoomVal').textContent=S.zoomLevel.toFixed(1)+'x';
+  if(S.videoTrack&&S.maxZoom){
+    try{
+      const z=1+(S.zoomLevel-1)*(S.maxZoom-1)/4;
+      await S.videoTrack.applyConstraints({advanced:[{zoom:z}]});
+    }catch(e){}
+  }
+  updateLive();
+});
+
+document.getElementById('bracketSl').addEventListener('input',function(){
+  S.bracketPct=parseInt(this.value)/100;
+  document.getElementById('bracketVal').textContent=this.value+'%';
+  updateBrackets();updateLive();
+});
+
+function updateBrackets(){
+  const wrap=document.getElementById('scopeWrap');
+  const h=wrap.offsetHeight;
+  const center=0.5;
+  const half=S.bracketPct/2;
+  document.getElementById('bTop').style.top=(center-half)*100+'%';
+  document.getElementById('bBot').style.top=(center+half)*100+'%';
+}
+
+function calcDist(){
+  const wrap=document.getElementById('scopeWrap');
+  const h=wrap.offsetHeight;
+  // bracketPct = fraction of frame the flag occupies at current zoom
+  // flag real height = 7ft = 2.1336m
+  // dist = (realH * focalLen) / (apparentH)
+  // We normalize: focalLen ≈ frameH * 1.8 for iPhone wide cam (~26mm equiv on full-frame sensor)
+  // At zoom Z, apparent size multiplied by Z
+  const FOCAL_NORM=1.8;
+  const FLAG_FT=7;
+  const bracketPx=h*S.bracketPct;
+  const effectiveFocal=h*FOCAL_NORM*S.zoomLevel;
+  // dist in feet then convert to yards
+  const distFt=(FLAG_FT*effectiveFocal)/bracketPx;
+  return Math.max(15,Math.min(400,Math.round(distFt/3)));
+}
+
+function updateLive(){
+  if(!S.cameraOn)return;
+  const d=calcDist();
+  document.getElementById('liveYds').textContent=d+' yds estimated';
+}
+
+function doMeasure(){
+  const d=calcDist();
+  showResult(d);
+  toast('Scope: '+d+' yds — adjust if needed');
+}
+
+// ── GPS MARK ──
+function markFrom(){
+  if(!S.myLat){toast('GPS not active — allow location first');return;}
+  S.posFrom={lat:S.myLat,lng:S.myLng};
+  document.getElementById('fromSt').textContent='✓ Hit position marked';
+  document.getElementById('markToBtn').disabled=false;
+  toast('Marked! Walk to your ball.');
+}
+function markTo(){
+  if(!S.myLat){toast('GPS not available');return;}
+  const d=haversine(S.posFrom,{lat:S.myLat,lng:S.myLng});
+  document.getElementById('toSt').textContent='✓ Ball marked · '+d+' yds';
+  document.getElementById('markToBtn').disabled=true;
+  S.posFrom=null;
+  showResult(d);toast(d+' yards measured!');
+}
+function haversine(a,b){
+  const R=6371000,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.lng-a.lng)*Math.PI/180;
+  const x=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;
+  return Math.round(2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))*1.09361);
+}
+
+// ── MAP ──
+function loadMap(){
+  if(!S.myLat){toast('Enable GPS first');return;}
+  if(S.mapLoaded){centerOnMe();return;}
+  const css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(css);
+  const sc=document.createElement('script');sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(sc);
+  sc.onload=()=>{
+    document.getElementById('mapPh').style.display='none';
+    const map=L.map('map').setView([S.myLat,S.myLng],19);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Esri',maxZoom:20}).addTo(map);
+    S.map=map;S.mapLoaded=true;
+    const meIcon=L.divIcon({html:'<div style="width:14px;height:14px;border-radius:50%;background:#1D9E75;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.4);"></div>',iconSize:[14,14],iconAnchor:[7,7]});
+    S.myMarker=L.marker([S.myLat,S.myLng],{icon:meIcon}).addTo(map).bindPopup('You');
+    map.on('click',e=>{
+      if(!S.myLat){toast('GPS needed');return;}
+      const d=haversine({lat:S.myLat,lng:S.myLng},{lat:e.latlng.lat,lng:e.latlng.lng});
+      if(S.pinMarker)S.pinMarker.remove();
+      const fi=L.divIcon({html:'<div style="font-size:22px;line-height:1;">⛳</div>',iconSize:[24,24],iconAnchor:[4,24]});
+      S.pinMarker=L.marker(e.latlng,{icon:fi}).addTo(map).bindPopup(d+' yds').openPopup();
+      showResult(d);toast(d+' yards to pin!');
+    });
+    toast('Tap the flag on the map');
+  };
+}
+function centerOnMe(){if(!S.map||!S.myLat){toast('Load map first');return;}S.map.setView([S.myLat,S.myLng],19);}
+
+function manualMeasure(){const v=parseInt(document.getElementById('manualIn').value);if(v>0)showResult(v);}
+
+// ── RESULTS ──
+function showResult(dist){
+  S.lastDist=dist;
+  document.getElementById('heroNum').textContent=dist;
+  const rec=getBestClub(dist);
+  document.getElementById('resultCard').style.display='block';
+  if(rec){
+    document.getElementById('recClub').textContent=rec.club;
+    const diff=dist-rec.avg;
+    document.getElementById('recMeta').textContent='Your avg: '+rec.avg+' yds  ·  '+(diff>0?'+':'')+diff+' from avg';
+    document.getElementById('heroPill').innerHTML='<div class="club-pill">Hit your '+rec.club+'</div>';
+    const alts=getAlts(dist,rec.club);
+    document.getElementById('altClubs').textContent=alts.length?'Also consider: '+alts.join(' · '):'';
+  }else{
+    document.getElementById('recClub').textContent='Log shots to get recs';
+    document.getElementById('recMeta').textContent='Go to Track Shot to build your averages';
+    document.getElementById('heroPill').innerHTML='<span style="font-size:12px;color:rgba(255,255,255,0.35);">'+dist+' yds measured</span>';
+  }
+}
+function getAvg(club){
+  const good=S.shots.filter(s=>s.club===club&&s.quality!=='mishit');
+  if(!good.length)return S.manual[club]?{avg:S.manual[club],count:0}:null;
+  let avg=Math.round(good.reduce((a,s)=>a+s.dist,0)/good.length);
+  if(S.manual[club])avg=Math.round((avg*good.length+S.manual[club])/(good.length+1));
+  return{avg,count:good.length};
+}
+function getBestClub(dist){
+  let best=null,bestDiff=9999;
+  for(const c of CLUBS){const d=getAvg(c);if(!d)continue;const diff=Math.abs(d.avg-dist);if(diff<bestDiff){bestDiff=diff;best={club:c,avg:d.avg};}}
+  return best;
+}
+function getAlts(dist,skip){
+  return CLUBS.filter(c=>c!==skip).map(c=>{const d=getAvg(c);if(!d)return null;return{club:c,diff:Math.abs(d.avg-dist)};}).filter(Boolean).sort((a,b)=>a.diff-b.diff).slice(0,2).filter(x=>x.diff<20).map(x=>x.club);
+}
+
+// ── TRACK ──
+function saveShot(){
+  const club=document.getElementById('trackClubSel').value;
+  const dist=parseInt(document.getElementById('trackDistIn').value);
+  const quality=document.getElementById('trackQual').value;
+  if(!club||!dist){toast('Select club and enter distance');return;}
+  S.shots.unshift({club,dist,quality,date:new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})});
+  persist();renderShots();renderBag();
+  document.getElementById('trackDistIn').value='';
+  toast(club+' · '+dist+' yds saved!');
+}
+function prefillTrack(){
+  document.querySelector('[data-tab="track"]').click();
+  if(S.lastDist)document.getElementById('trackDistIn').value=S.lastDist;
+}
+function renderShots(){
+  const el=document.getElementById('shotList');
+  if(!S.shots.length){el.innerHTML='<div class="empty">No shots logged yet</div>';return;}
+  el.innerHTML=S.shots.slice(0,15).map(s=>`<div class="shot-row"><div><div style="font-size:14px;font-weight:500;">${s.club}</div><div style="font-size:12px;color:var(--muted);">${s.date} · ${s.quality}</div></div><div class="shot-yds">${s.dist} yds</div></div>`).join('');
+}
+
+// ── BAG ──
+function renderBag(){
+  const tracked=CLUBS.filter(c=>getAvg(c)).length;
+  const avgs=CLUBS.map(c=>getAvg(c)).filter(Boolean);
+  const longest=avgs.length?Math.max(...avgs.map(a=>a.avg)):0;
+  document.getElementById('bagStats').innerHTML=`<div class="stat"><div class="stat-val">${tracked}</div><div class="stat-label">Clubs tracked</div></div><div class="stat"><div class="stat-val">${S.shots.length}</div><div class="stat-label">Total shots</div></div><div class="stat"><div class="stat-val">${longest||'—'}</div><div class="stat-label">Longest avg</div></div>`;
+  document.getElementById('clubGrid').innerHTML=CLUBS.map(club=>{
+    const d=getAvg(club);
+    return`<div class="club-tile ${d?'has-data':''}"><div class="tile-name">${club}</div>${d?`<div class="tile-dist">${d.avg}</div><div style="font-size:11px;color:var(--muted);">yards</div><div class="tile-shots">${d.count>0?d.count+' shot'+(d.count!==1?'s':''):'manual'}</div>`:'<div style="font-size:12px;color:var(--muted);margin-top:6px;">No data yet</div>'}</div>`;
+  }).join('');
+}
+function saveManualDist(){
+  const club=document.getElementById('manualClubSel').value;
+  const dist=parseInt(document.getElementById('manualClubDist').value);
+  if(!dist){toast('Enter a distance');return;}
+  S.manual[club]=dist;persist();renderBag();
+  document.getElementById('manualClubDist').value='';
+  toast(club+' set to '+dist+' yds');
+}
+function resetAll(){
+  if(!confirm('Clear all data?'))return;
+  S.shots=[];S.manual={};persist();renderBag();renderShots();
+  document.getElementById('heroNum').textContent='—';
+  document.getElementById('resultCard').style.display='none';
+  toast('Data cleared');
+}
+function populateSelects(){
+  const opts=CLUBS.map(c=>`<option value="${c}">${c}</option>`).join('');
+  document.getElementById('trackClubSel').innerHTML='<option value="">Select club...</option>'+opts;
+  document.getElementById('manualClubSel').innerHTML=opts;
+}
+window.addEventListener('resize',()=>{if(S.cameraOn)updateBrackets();});
+</script>
+</body>
+</html>
